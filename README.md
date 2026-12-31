@@ -28,6 +28,6 @@ The scripts are in the [`Scripts`](Scripts) folder. The web version is in [`docs
 | `WaypointLabelController.cs` | Shows the date and place |
 | `WordHover.cs`, `WordDisplayController.cs`, `WordGroupVisibility.cs` | Word size, and hiding the other words during a drag |
 
-These are the scripts for the words, the route and the scenes. They are here to read, not to run on their own: the project also uses an interaction kit and 2 camera scripts that were provided in the course. They are not my work, so they are not included.
+These are the scripts for the words, the route and the scenes. They are here to read, not to run on their own: the Unity project also uses an interaction kit and other scripts that are not in this repository.
 
 The painted scenes for coffee and shampoo and the voices were made with AI tools (Higgsfield and ElevenLabs).
