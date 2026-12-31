@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lingerprint | Play the prototype</title>
+  <meta name="description" content="Drag 4 words across a globe and hear how each one changed." />
+  <style>
+    html, body { height: 100%; margin: 0; }
+    body { background: #f3e9c9; color: #0a0a0a; font: 400 1rem/1.5 "Helvetica Neue", Helvetica, Arial, sans-serif; overflow: hidden; }
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+    #load { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1rem; padding: 1.5rem; background: #fff; text-align: center; }
+    #load[hidden] { display: none; }
+    h1 { margin: 0; font-size: 2.25rem; font-weight: 600; letter-spacing: -.02em; }
+    p { margin: 0; max-width: 34ch; color: #555; }
+    #bar { width: min(320px, 80vw); height: 6px; border-radius: 3px; background: #ebebeb; }
+    #bar i { display: block; height: 100%; border-radius: 3px; background: #0a0a0a; transform: scaleX(0); transform-origin: left; }
+  </style>
+</head>
+<body>
+  <canvas id="unity-canvas" tabindex="-1" aria-label="Interactive globe with 4 words that can be dragged"></canvas>
+  <div id="load">
+    <h1>Lingerprint</h1>
+    <p id="msg">Drag the globe to turn it. Drag a word to follow its route. Turn your sound on.</p>
+    <div id="bar" role="progressbar" aria-label="Loading"><i></i></div>
+    <p id="size">Loading about 90 MB</p>
+  </div>
+  <script src="Build/WebBuild.loader.js"></script>
+  <script>
+    var bar = document.querySelector('#bar i'), load = document.querySelector('#load'), msg = document.querySelector('#msg'), size = document.querySelector('#size');
+    function start() {
+      createUnityInstance(document.querySelector('#unity-canvas'), {
+        dataUrl: 'Build/WebBuild.data.unityweb', frameworkUrl: 'Build/WebBuild.framework.js.unityweb', codeUrl: 'Build/WebBuild.wasm.unityweb',
+        companyName: 'Jason Yang', productName: 'Lingerprint', productVersion: '1.0',
+        showBanner: function (m, t) { if (t === 'error') { load.hidden = false; msg.textContent = 'The prototype could not start in this browser. Please try Chrome on a computer.'; } console.warn(m); }
+      }, function (p) { bar.style.transform = 'scaleX(' + p + ')'; }).then(function (u) { load.hidden = true; window.unity = u; }).catch(function (e) { msg.textContent = 'The prototype could not start in this browser. Please try Chrome on a computer.'; console.error(e); });
+    }
+    if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) { msg.textContent = 'This prototype needs a computer with a mouse. Please open this page on a computer.'; document.querySelector('#bar').hidden = true; size.hidden = true; document.querySelector('#bar').style.display = 'none'; }
+    else start();
+  </script>
+</body>
+</html>
