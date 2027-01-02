@@ -17,6 +17,22 @@ public class TravelerWordController : MonoBehaviour
     private float initialProgress = -1f;
     private bool hasUserInteracted = false;
 
+    private int saidIndex = -1;
+
+    /// <summary>True when no sound is playing or waiting.</summary>
+    public bool IsQuiet => pendingAudioIndex < 0 && (audioSource == null || !audioSource.isPlaying);
+
+    /// <summary>True when the sound of this stop has been played, or is next, since the word got here.</summary>
+    public bool HasSaid(int index) => saidIndex == index || pendingAudioIndex == index;
+
+    /// <summary>Play the sound of a stop now, also when the word was already there.</summary>
+    public void Say(int index)
+    {
+        hasUserInteracted = true;
+        lastWaypointIndex = index;
+        pendingAudioIndex = index;
+    }
+
     /// <summary>Reset to initial idle state. Wire to onReleaseEvent.</summary>
     public void ResetState()
     {
@@ -25,6 +41,7 @@ public class TravelerWordController : MonoBehaviour
         pendingAudioIndex = -1;
         startingWaypointIndex = -1;
         initialProgress = -1f;
+        saidIndex = -1;
     }
 
     void OnEnable()
@@ -46,6 +63,13 @@ public class TravelerWordController : MonoBehaviour
         var list = travelerMove.waypointDataList;
         if (list == null || list.Count == 0) return;
 
+        // No sounds on the way back to the first word
+        if (travelerMove.GoingBack)
+        {
+            lastWaypointIndex = pendingAudioIndex = saidIndex = -1;
+            return;
+        }
+
         // Detect first user interaction by watching progress change
         if (!hasUserInteracted)
         {
@@ -65,7 +89,7 @@ public class TravelerWordController : MonoBehaviour
 
         // Detect arrival at whichever waypoint is nearest
         int nearest = Mathf.Clamp(Mathf.RoundToInt(exactIndex), 0, count - 1);
-        float dist = Mathf.Abs(exactIndex - nearest);
+        float dist = travelerMove.DistanceToStop(nearest);
 
         int arrivedAt = (dist <= arrivalThreshold) ? nearest : -1;
 
@@ -91,6 +115,7 @@ public class TravelerWordController : MonoBehaviour
         {
             // Between waypoints — reset so re-entering any waypoint zone triggers again
             lastWaypointIndex = -1;
+            if (pendingAudioIndex < 0) saidIndex = -1;
         }
 
         // Always retry pending audio, even when between waypoints
@@ -110,6 +135,7 @@ public class TravelerWordController : MonoBehaviour
         if (clip == null) return;
 
         pendingAudioIndex = -1;
+        saidIndex = waypointIndex;
         audioSource.clip = clip;
         audioSource.Play();
     }

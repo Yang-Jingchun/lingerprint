@@ -42,11 +42,23 @@ public class WaypointLabelController : MonoBehaviour
     [Tooltip("Horizontal offset to nudge the location row left/right relative to the century text.")]
     [SerializeField] private float locationRowOffset = 0f;
 
+    [Header("Show only when used")]
+    [Tooltip("On: the place and the date appear only while the mouse is over the word or the word is dragged.")]
+    [SerializeField] private bool onlyWhenActive = false;
+    [SerializeField] private WordHover wordHover;
+
+    [Header("Plate under the text (when the word uses a plate)")]
+    [SerializeField] private float plateHeight = 0.105f;
+    [SerializeField] private float plateGap = 0.014f;
+
     private float targetAlpha = 0f;
     private float currentAlpha = 0f;
 
     void Start()
     {
+        // The label is only for reading. Without this, a label you cannot see blocks the mouse.
+        foreach (var c in GetComponentsInChildren<Collider>(true)) c.enabled = false;
+
         currentAlpha = 0f;
         SetAlpha(0f);
         PlaceAtWaypoint(0);
@@ -61,9 +73,18 @@ public class WaypointLabelController : MonoBehaviour
 
         float exactIndex = travelerMove.progress * (list.Count - 1);
         int   nearest    = Mathf.Clamp(Mathf.RoundToInt(exactIndex), 0, list.Count - 1);
-        float dist       = Mathf.Abs(exactIndex - nearest);
+        float dist       = travelerMove.DistanceToStop(nearest);
 
-        if (dist <= nearThreshold && !list[nearest].IsPassThrough)
+        // The word changes by itself: the year counts on, and the label stays with the word
+        int   part  = Mathf.Clamp(Mathf.FloorToInt(exactIndex), 0, Mathf.Max(list.Count - 2, 0));
+        float along = exactIndex - part;
+        if (travelerMove.ChangingByItself && travelerMove.IsSelfPart(part) && along > 0.001f && along < 0.999f)
+        {
+            Place(travelerMove.PathPoint(part, along), list[along < 0.5f ? part : part + 1].locationName,
+                  YearBetween(list[part].century, list[part + 1].century, along));
+            targetAlpha = 1f;
+        }
+        else if (dist <= nearThreshold && !list[nearest].IsPassThrough)
         {
             PlaceAtWaypoint(nearest);
             targetAlpha = 1f;
@@ -72,6 +93,9 @@ public class WaypointLabelController : MonoBehaviour
         {
             targetAlpha = 0f;
         }
+
+        if (onlyWhenActive && wordHover != null && !wordHover.IsActive)
+            targetAlpha = 0f;
 
         // Single alpha drives all children
         currentAlpha = Mathf.MoveTowards(currentAlpha, targetAlpha, fadeSpeed * Time.deltaTime);
@@ -84,17 +108,38 @@ public class WaypointLabelController : MonoBehaviour
         if (list == null || index < 0 || index >= list.Count) return;
 
         WaypointData data = list[index];
-        label.text = data.locationName;
+        Place(data.point.position, data.locationName, data.century);
+    }
+
+    /// <summary>1598 CE to c. 1652 CE at 0.5 gives 1625 CE.</summary>
+    private static string YearBetween(string from, string to, float t)
+    {
+        if (!Year(from, out int a) || !Year(to, out int b)) return t < 0.5f ? from : to;
+        int y = Mathf.RoundToInt(Mathf.Lerp(a, b, t));
+        return y < 0 ? -y + " BCE" : y + " CE";
+    }
+
+    private static bool Year(string text, out int year)
+    {
+        var m = System.Text.RegularExpressions.Regex.Match(text ?? "", "[0-9]+");
+        year = 0;
+        if (!m.Success || !int.TryParse(m.Value, out year)) return false;
+        if (text.Contains("BCE")) year = -year;
+        return true;
+    }
+
+    private void Place(Vector3 wpPos, string place, string century)
+    {
+        label.text = place;
         label.ForceMeshUpdate();
         if (centuryLabel != null)
         {
-            centuryLabel.text = data.century;
+            centuryLabel.text = century;
             centuryLabel.ForceMeshUpdate();
         }
 
         if (globeCenter == null) return;
 
-        Vector3 wpPos  = data.point.position;
         Vector3 radial = (wpPos - globeCenter.position);
         float   radius = radial.magnitude;
         Vector3 normal = radial / radius;
@@ -105,12 +150,15 @@ public class WaypointLabelController : MonoBehaviour
             surfaceNorth = Vector3.ProjectOnPlane(Vector3.forward, normal).normalized;
 
         // Rotate the waypoint direction around the globe center toward north
-        float angleDeg = (northOffset / radius) * Mathf.Rad2Deg;
+        bool  plate  = wordHover != null && wordHover.UsesPlate && holderRenderer != null;
+        float below  = plate ? wordHover.PlateHalfHeight + plateGap + plateHeight * 0.5f : northOffset;
+        float angleDeg = (below / radius) * Mathf.Rad2Deg;
         Vector3 rotatedDir = Quaternion.AngleAxis(-angleDeg, Vector3.Cross(normal, surfaceNorth)) * normal;
 
         Vector3 newPos = globeCenter.position + rotatedDir * (radius + heightFromSurface);
         Vector3 newNormal = rotatedDir;
 
+        if (wordHover != null) newPos += wordHover.RestShift;
         transform.position = newPos;
 
         // Face outward from globe
@@ -144,6 +192,12 @@ public class WaypointLabelController : MonoBehaviour
             float totalWidth = iconWidth + iconTextGap + textWidth;
             float startX = -totalWidth / 2f;
 
+            if (plate)
+            {
+                float yearWidth = centuryLabel != null ? centuryLabel.preferredWidth * centuryLabel.transform.localScale.x : 0f;
+                WordHover.FitPlate(holderRenderer, Mathf.Max(totalWidth, yearWidth) * transform.lossyScale.x + plateHeight * 0.75f, plateHeight);
+            }
+
             iconRenderer.transform.localPosition = new Vector3(startX + iconWidth / 2f, 0f, 0f);
             label.transform.localPosition = new Vector3(startX + iconWidth + iconTextGap + textWidth / 2f, 0f, 0f);
 
@@ -176,8 +230,9 @@ public class WaypointLabelController : MonoBehaviour
 
         if (holderRenderer != null)
         {
-            Color hc = holderRenderer.color;
-            hc.a = a * holderMaxAlpha;
+            bool  plate = wordHover != null && wordHover.UsesPlate;
+            Color hc = plate ? wordHover.LabelPlateColor : holderRenderer.color;
+            hc.a = a * (plate ? hc.a : holderMaxAlpha);
             holderRenderer.color = hc;
         }
     }

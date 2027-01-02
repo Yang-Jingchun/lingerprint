@@ -11,7 +11,7 @@ Made in Unity 6 (6000.3.6f1) by Jason Yang, ArtCenter College of Design, 2026.
 It needs a computer with a mouse. The first load is about 90 MB, because the scenes are made of numbered images.
 
 1. Drag the globe to turn it.
-2. Drag a word along the yellow line.
+2. Drag a word along the purple line. The word waits for a moment at each stop.
 3. Turn the sound on to hear each pronunciation.
 
 ## Scripts
@@ -20,7 +20,7 @@ The scripts are in the [`Scripts`](Scripts) folder. The web version is in [`docs
 
 | File | What it does |
 | --- | --- |
-| `TravelerMove.cs` | Moves a word along its stops when you drag it |
+| `TravelerMove.cs` | Moves a word along its stops when you drag it, and makes it wait at each stop |
 | `TravelerWordController.cs` | Plays the pronunciation at each stop |
 | `PathProgressController.cs` | Chooses the word image between 2 stops |
 | `BackgroundController.cs` | Chooses the scene image between 2 stops |

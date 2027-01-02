@@ -25,12 +25,12 @@
     <div id="bar" role="progressbar" aria-label="Loading"><i></i></div>
     <p id="size">Loading about 90 MB</p>
   </div>
-  <script src="Build/WebBuild.loader.js"></script>
+  <script src="Build/WebBuild.loader.js?v=8b848410"></script>
   <script>
     var bar = document.querySelector('#bar i'), load = document.querySelector('#load'), msg = document.querySelector('#msg'), size = document.querySelector('#size');
     function start() {
       createUnityInstance(document.querySelector('#unity-canvas'), {
-        dataUrl: 'Build/WebBuild.data.unityweb', frameworkUrl: 'Build/WebBuild.framework.js.unityweb', codeUrl: 'Build/WebBuild.wasm.unityweb',
+        dataUrl: 'Build/WebBuild.data.unityweb?v=43e035ad', frameworkUrl: 'Build/WebBuild.framework.js.unityweb?v=eb9eae87', codeUrl: 'Build/WebBuild.wasm.unityweb?v=51606af6',
         companyName: 'Jason Yang', productName: 'Lingerprint', productVersion: '1.0',
         showBanner: function (m, t) { if (t === 'error') { load.hidden = false; msg.textContent = 'The prototype could not start in this browser. Please try Chrome on a computer.'; } console.warn(m); }
       }, function (p) { bar.style.transform = 'scaleX(' + p + ')'; }).then(function (u) { load.hidden = true; window.unity = u; }).catch(function (e) { msg.textContent = 'The prototype could not start in this browser. Please try Chrome on a computer.'; console.error(e); });

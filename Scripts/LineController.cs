@@ -18,6 +18,8 @@ public class LineController : MonoBehaviour
         BuildLine();
     }
 
+    int Steps(int i) => travelerMove.IsCurve(i) ? segmentsPerCurve * 8 : segmentsPerCurve;
+
     void BuildLine()
     {
         if (lineRenderer == null || travelerMove == null || globeCenter == null) return;
@@ -26,7 +28,8 @@ public class LineController : MonoBehaviour
         if (list == null || list.Count < 2) return;
 
         int segCount = list.Count - 1;
-        int totalPoints = segCount * segmentsPerCurve + 1;
+        int totalPoints = 1;
+        for (int i = 0; i < segCount; i++) totalPoints += Steps(i);
 
         lineRenderer.positionCount = totalPoints;
 
@@ -38,12 +41,14 @@ public class LineController : MonoBehaviour
             Vector3 dirA = (list[i].point.position     - globeCenter.position).normalized;
             Vector3 dirB = (list[i + 1].point.position - globeCenter.position).normalized;
 
-            int steps = (i == segCount - 1) ? segmentsPerCurve + 1 : segmentsPerCurve;
+            int steps = (i == segCount - 1) ? Steps(i) + 1 : Steps(i);
 
             for (int s = 0; s < steps; s++)
             {
-                float t   = (float)s / segmentsPerCurve;
-                Vector3 slerpDir = Vector3.Slerp(dirA, dirB, t);
+                float t   = (float)s / Steps(i);
+                Vector3 slerpDir = travelerMove.IsCurve(i)
+                    ? (travelerMove.PathPoint(i, t) - globeCenter.position).normalized
+                    : Vector3.Slerp(dirA, dirB, t);
                 lineRenderer.SetPosition(pointIndex++, globeCenter.position + slerpDir * radius);
             }
         }
